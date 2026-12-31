@@ -17,15 +17,36 @@ try {
                     [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
     }
     function Find-Python {
-        $Launcher = Get-Command py -ErrorAction SilentlyContinue
-        if ($Launcher) {
-            & $Launcher.Source -3 -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)' 2>$null
-            if ($LASTEXITCODE -eq 0) { return @($Launcher.Source, '-3') }
+        $Candidates = @()
+        foreach ($Name in @('py.exe', 'python.exe', 'python3.exe')) {
+            foreach ($Command in @(Get-Command $Name -All -ErrorAction SilentlyContinue)) {
+                if ($Command.Source -and $Command.Source -notlike '*\WindowsApps\*') {
+                    $Candidates += $Command.Source
+                }
+            }
         }
-        $Python = Get-Command python -ErrorAction SilentlyContinue
-        if ($Python) {
-            & $Python.Source -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)' 2>$null
-            if ($LASTEXITCODE -eq 0) { return @($Python.Source) }
+        foreach ($Version in @('312','313','314','311','310')) {
+            foreach ($Base in @("$env:LOCALAPPDATA\Programs\Python", "$env:ProgramFiles")) {
+                $Candidate = Join-Path $Base "Python$Version\python.exe"
+                if (Test-Path -LiteralPath $Candidate) { $Candidates += $Candidate }
+            }
+        }
+        foreach ($Candidate in $Candidates) {
+            $Flags = @()
+            if ([IO.Path]::GetFileName($Candidate) -ieq 'py.exe') { $Flags = @('-3') }
+            try {
+                # Capture native stderr without turning a failed probe into a terminating error.
+                $Start = New-Object System.Diagnostics.ProcessStartInfo
+                $Start.FileName = $Candidate
+                $Start.Arguments = (($Flags + @('-c', '"import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)"')) -join ' ')
+                $Start.UseShellExecute = $false
+                $Start.CreateNoWindow = $true
+                $Start.RedirectStandardError = $true
+                $Start.RedirectStandardOutput = $true
+                $Process = [Diagnostics.Process]::Start($Start)
+                if (-not $Process.WaitForExit(10000)) { $Process.Kill(); continue }
+                if ($Process.ExitCode -eq 0) { return @($Candidate) + $Flags }
+            } catch { continue }
         }
         return @()
     }

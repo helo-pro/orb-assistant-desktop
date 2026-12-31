@@ -3,8 +3,7 @@ from PySide6.QtCore import Qt, QTimer, QRectF, QPointF, Property, QPropertyAnima
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QLinearGradient, QRadialGradient, QConicalGradient
 from PySide6.QtWidgets import QWidget
 
-RAINBOW = ["#55e6cf", "#4c9bff", "#9367ff", "#f06ca8", "#ffad48", "#d6ef66", "#55e6cf"]
-
+RAINBOW = ["#4d77ff", "#7364ff", "#c655f8", "#ff5fab", "#e06ee6", "#677eff", "#4d77ff"]
 
 class Orb(QWidget):
     def __init__(self, parent=None):
@@ -103,7 +102,7 @@ class Card(QWidget):
             gradient = QConicalGradient(r.center(), self.phase)
             for i, color in enumerate(RAINBOW):
                 gradient.setColorAt(i/(len(RAINBOW)-1), QColor(color))
-            for width, alpha in [(15, 18), (10, 35), (6, 65), (2, 180)]:
+            for width, alpha in [(20, 8), (16, 12), (12, 18), (8, 28), (5, 42), (2, 75)]:
                 brush = QConicalGradient(r.center(), self.phase)
                 for i, color in enumerate(RAINBOW):
                     c = QColor(color)

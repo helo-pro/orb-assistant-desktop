@@ -252,6 +252,7 @@ class Assistant(QWidget):
         self.stage = stage
         self.card.transparent = stage == "orb"
         self.card.pill = stage == "input" and not self.images.paths
+        self.card.glow = stage in ("input", "result") and self.data.get("rainbow", True)
         self.card.update()
         self.orb.setVisible(stage == "orb")
         self.input_area.setVisible(stage == "input")
@@ -324,7 +325,7 @@ class Assistant(QWidget):
             super().keyPressEvent(event)
 
     def on_text(self, text):
-        self.card.glow = bool(text) and self.data.get("rainbow", True)
+        self.card.glow = self.stage in ("input", "result") and self.data.get("rainbow", True)
         self.card.update()
         self.send_button.setEnabled(bool(text.strip()) and self.backend.proc is None)
 
